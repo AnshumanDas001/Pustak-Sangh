@@ -10,16 +10,20 @@ require('dotenv').config()
 
 // middleware
 app.use(express.json());
+// Dynamic CORS allowlist via env var ALLOWED_ORIGINS (comma-separated)
+const allowlist = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
 app.use(cors({
-    origin: [
-      'http://localhost:5173',
-      'http://localhost:5175',
-      'http://localhost:5177',
-      'http://localhost:5178',
-      'https://book-app-frontend-tau.vercel.app'
-    ],
-    credentials: true
-}))
+  origin: function (origin, callback) {
+    // allow requests with no origin (like curl or same-origin)
+    if (!origin) return callback(null, true);
+    if (allowlist.includes(origin)) return callback(null, true);
+    return callback(new Error('Not allowed by CORS'));
+  },
+  credentials: true
+}));
 
 // static files for uploaded images
 const uploadsDir = path.join(__dirname, 'uploads');
